@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { devtools, subscribeWithSelector } from 'zustand/middleware';
+import { Chess } from 'chess.js';
 
 interface EngineResult {
   evalCp: number;
@@ -81,7 +82,7 @@ export const useAppStore = create<AppStore>()(
       applyMove: (san: string) => {
         const chess = new Chess(get().fen);
         const move = chess.move(san);
-        
+
         if (move) {
           set({
             fen: chess.fen(),
@@ -90,10 +91,6 @@ export const useAppStore = create<AppStore>()(
             highlightMap: {},
             arrows: [],
             lastMove: { from: move.from, to: move.to },
-          });
-        } else {
-          set({
-            highlightMap: { [move?.from || '']: 'invalid' },
           });
         }
       },

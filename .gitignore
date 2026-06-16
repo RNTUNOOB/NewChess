@@ -3,3 +3,7 @@
 /.output
 /dist
 /.cache
+.aider*
+/essentials
+nohup.out
+/prompts

@@ -1,0 +1,22 @@
+[package]
+name = "chess-trainer"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+anyhow = "1.0"
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri-plugin-sql = "2.0"
+tauri = { version = "2.0", features = ["shell-open", "process-all", "sql-sqlite"] }
+tokio = { version = "1", features = ["full"] }
+sqlx = { version = "0.7", features = ["runtime-tokio-native-tls", "sqlite", "migrate", "macros"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }
+
+[profile.release]
+opt-level = 3
+strip = true
+lto = true

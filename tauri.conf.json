@@ -7,13 +7,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
-  },
-  "plugins": {
-    "sql": {
-      "preload": {
-        "chess_trainer": "sqlite:chess_trainer.db"
-      }
-    }
+    "targets": "all",
+    "resources": [
+      "engine/Stockfish/src/stockfish"
+    ]
   }
 }

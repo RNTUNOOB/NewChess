@@ -1,12 +1,14 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { useAppStore } from './store/appStore';
-import { ChessboardPanel } from './components/ChessboardPanel';
+import { useEngineWorker } from './hooks/useEngineWorker';
+import { BoardPanelWrapper } from './components/BoardPanelWrapper';
 
 const App = () => {
+  useEngineWorker();
+
   return (
-    <div style={{ width: '100vw', height: '100vh' }}>
-      <ChessboardPanel />
+    <div style={{ width: '100vw', minHeight: '100vh', background: '#020617', color: '#ffffff' }}>
+      <BoardPanelWrapper />
     </div>
   );
 };

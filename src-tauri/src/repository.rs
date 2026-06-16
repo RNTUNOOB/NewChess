@@ -1,0 +1,183 @@
+use serde::Serialize;
+use sqlx::{FromRow, SqlitePool};
+
+#[derive(Serialize, FromRow)]
+pub struct User {
+  pub user_id: i64,
+  pub username: String,
+  pub rating: Option<i64>,
+  pub created_at: String,
+  pub updated_at: String,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct Opening {
+  pub opening_id: i64,
+  pub name: String,
+  pub eco_code: Option<String>,
+  pub moves_sequence: String,
+}
+
+pub async fn create_user(
+  pool: &SqlitePool,
+  username: &str,
+  rating: Option<i64>,
+) -> Result<i64, sqlx::Error> {
+  let result = sqlx::query(
+    "INSERT INTO Users (username, rating) VALUES (?, ?)"
+  )
+  .bind(username)
+  .bind(rating)
+  .execute(pool)
+  .await?;
+
+  Ok(result.last_insert_rowid())
+}
+
+pub async fn get_user_by_username(
+  pool: &SqlitePool,
+  username: &str,
+) -> Result<Option<User>, sqlx::Error> {
+  let user = sqlx::query_as::<_, User>(
+    "SELECT user_id, username, rating, created_at, updated_at FROM Users WHERE username = ?"
+  )
+  .bind(username)
+  .fetch_optional(pool)
+  .await?;
+
+  Ok(user)
+}
+
+pub async fn create_game(
+  pool: &SqlitePool,
+  user_id: i64,
+  opponent_id: Option<i64>,
+  white_player_id: i64,
+  black_player_id: i64,
+  start_time: &str,
+  end_time: Option<&str>,
+  result: &str,
+  event: Option<&str>,
+  site: Option<&str>,
+  eco: Option<&str>,
+  moves_count: Option<i64>,
+) -> Result<i64, sqlx::Error> {
+  let result = sqlx::query(
+    "INSERT INTO Games (user_id, opponent_id, white_player_id, black_player_id, start_time, end_time, result, event, site, eco, moves_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  )
+  .bind(user_id)
+  .bind(opponent_id)
+  .bind(white_player_id)
+  .bind(black_player_id)
+  .bind(start_time)
+  .bind(end_time)
+  .bind(result)
+  .bind(event)
+  .bind(site)
+  .bind(eco)
+  .bind(moves_count)
+  .execute(pool)
+  .await?;
+
+  Ok(result.last_insert_rowid())
+}
+
+pub async fn create_move(
+  pool: &SqlitePool,
+  game_id: i64,
+  ply: i64,
+  from_square: &str,
+  to_square: &str,
+  piece: &str,
+  san_notation: &str,
+  evaluation: Option<i64>,
+  best_move: Option<&str>,
+) -> Result<i64, sqlx::Error> {
+  let result = sqlx::query(
+    "INSERT INTO Moves (game_id, ply, from_square, to_square, piece, san_notation, evaluation, best_move) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+  )
+  .bind(game_id)
+  .bind(ply)
+  .bind(from_square)
+  .bind(to_square)
+  .bind(piece)
+  .bind(san_notation)
+  .bind(evaluation)
+  .bind(best_move)
+  .execute(pool)
+  .await?;
+
+  Ok(result.last_insert_rowid())
+}
+
+pub async fn record_move_error(
+  pool: &SqlitePool,
+  move_id: i64,
+  error_id: i64,
+) -> Result<i64, sqlx::Error> {
+  let result = sqlx::query(
+    "INSERT INTO MoveErrors (move_id, error_id) VALUES (?, ?)"
+  )
+  .bind(move_id)
+  .bind(error_id)
+  .execute(pool)
+  .await?;
+
+  Ok(result.last_insert_rowid())
+}
+
+pub async fn create_opening(
+  pool: &SqlitePool,
+  name: &str,
+  eco_code: Option<&str>,
+  moves_sequence: &str,
+) -> Result<i64, sqlx::Error> {
+  let result = sqlx::query(
+    "INSERT INTO Openings (name, eco_code, moves_sequence) VALUES (?, ?, ?)"
+  )
+  .bind(name)
+  .bind(eco_code)
+  .bind(moves_sequence)
+  .execute(pool)
+  .await?;
+
+  Ok(result.last_insert_rowid())
+}
+
+pub async fn find_opening_by_eco(
+  pool: &SqlitePool,
+  eco_code: &str,
+) -> Result<Option<Opening>, sqlx::Error> {
+  let opening = sqlx::query_as::<_, Opening>(
+    "SELECT opening_id, name, eco_code, moves_sequence FROM Openings WHERE eco_code = ?"
+  )
+  .bind(eco_code)
+  .fetch_optional(pool)
+  .await?;
+
+  Ok(opening)
+}
+
+pub async fn upsert_user_opening(
+  pool: &SqlitePool,
+  user_id: i64,
+  opening_id: i64,
+  games_played: i64,
+  games_completed: i64,
+  games_deviated: i64,
+  last_played: Option<&str>,
+) -> Result<(), sqlx::Error> {
+  sqlx::query(
+    "INSERT INTO UserOpenings (user_id, opening_id, games_played, games_completed, games_deviated, last_played) VALUES (?, ?, ?, ?, ?, ?)\n      ON CONFLICT(user_id, opening_id) DO UPDATE SET\n        games_played = games_played + excluded.games_played,\n        games_completed = games_completed + excluded.games_completed,\n        games_deviated = games_deviated + excluded.games_deviated,\n        last_played = excluded.last_played"
+  )
+  .bind(user_id)
+  .bind(opening_id)
+  .bind(games_played)
+  .bind(games_completed)
+  .bind(games_deviated)
+  .bind(last_played)
+  .execute(pool)
+  .await?;
+
+  Ok(())
+}

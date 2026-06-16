@@ -1,7 +1,0 @@
-[package]
-name = "chess-trainer"
-version = "1.0.0"
-edition = "2021"
-
-[dependencies]
-tauri = { version = "2.0.0", features = ["api", "sql"] }
