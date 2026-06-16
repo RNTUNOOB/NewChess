@@ -1,19 +1,19 @@
 {
+  "productName": "chess-trainer",
+  "version": "1.0.0",
+  "identifier": "com.chess-trainer.app",
   "build": {
-    "distDir": "dist",
-    "bundle": {
-      "active": true
-    }
+    "frontendDist": "dist"
   },
-  "allowlist": {
-    "fs": {
-      "read": true,
-      "write": true
-    }
+  "bundle": {
+    "active": true,
+    "targets": "all"
   },
   "plugins": {
     "sql": {
-      "preloadConnections": ["sqlite:chess_trainer.db"]
+      "preload": {
+        "chess_trainer": "sqlite:chess_trainer.db"
+      }
     }
   }
 }
