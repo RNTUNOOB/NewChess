@@ -5,6 +5,14 @@
   "build": {
     "frontendDist": "dist"
   },
+  "security": {
+    "allowlist": {
+      "fs": {
+        "read": true,
+        "write": true
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all"
