@@ -1,0 +1,22 @@
+{
+  "name": "chess-trainer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "tauri dev",
+    "build": "tauri build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "zustand": "^4.5.6",
+    "stockfish.js": "^1.0.0",
+    "chess.js": "^0.15.0"
+  },
+  "devDependencies": {
+    "vite": "^4.4.0",
+    "tauri": "^2.0.0",
+    "@types/chess.js": "^0.15.0"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "package": {
+    "productName": "ChessTrainer",
+    "version": "0.1.0"
+  },
+  "build": {
+    "distDir": "../dist",
+    "devDistDir": "../dist",
+    "bundle": "pnpm"
+  },
+  "tauri": {
+    "allowlist": {
+      "shell": {
+        "scope": ["*"]
+      }
+    },
+    "security": {
+      "backend": true,
+      "disable": false
+    },
+    "window": {
+      "title": "Chess Trainer",
+      "width": 1200,
+      "height": 800,
+      "resizable": true
+    }
+  }
+}
