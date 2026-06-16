@@ -7,38 +7,23 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "tauri": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri": "npx tauri dev",
+    "tauri:build": "npx tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-sql": "^2.0.0",
+    "chess.js": "^1.0.0-beta.6",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "tauri": "^2.0.0"
+    "zustand": "^4.5.6"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
     "@types/node": "^20.0.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "typescript": "^5.3.3",
-    "vite": "^4.4.0",
-    "tauri-plugin-sql": "^0.1.0",
-    "chess.js": "^0.14.0",
-    "zustand": "^4.5.6"
-  },
-  "tauri": {
-    "allowlist": {
-      "fs": {
-        "read": true,
-        "write": true
-      }
-    },
-    "bundle": {
-      "active": true
-    },
-    "plugins": {
-      "sql": {
-        "preloadConnections": ["sqlite:chess_trainer.db"]
-      }
-    }
+    "vite": "^4.4.0"
   }
 }
