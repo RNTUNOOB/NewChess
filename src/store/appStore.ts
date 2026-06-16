@@ -1,0 +1,85 @@
+import { create } from 'zustand';
+import { devtools, subscribeWithSelector } from 'zustand/middleware';
+
+interface AppStore {
+  // Board state
+  fen: string;
+  pgn: string;
+  moveHistory: string[];
+  flipped: boolean;
+  highlightMap: Record<string, 'invalid' | 'valid' | 'coach_hint'>;
+  arrows: {
+    from: string;
+    to: string;
+    color: string;
+    width: number;
+  }[];
+  lastMove: { from: string; to: string } | null;
+
+  // Actions
+  applyMove: (san: string) => void;
+  setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => void;
+  setArrows: (arrows: {
+    from: string;
+    to: string;
+    color: string;
+    width: number;
+  }[]) => void;
+  clearHighlights: () => void;
+  clearArrows: () => void;
+}
+
+export const useAppStore = create<AppStore>()(
+  devtools(
+    subscribeWithSelector((set, get) => ({
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      pgn: '',
+      moveHistory: [],
+      flipped: false,
+      highlightMap: {},
+      arrows: [],
+      lastMove: null,
+
+      applyMove: (san: string) => {
+        const chess = new Chess(get().fen);
+        const move = chess.move(san);
+        
+        if (move) {
+          set({
+            fen: chess.fen(),
+            pgn: chess.pgn(),
+            moveHistory: [...get().moveHistory, san],
+            highlightMap: {},
+            arrows: [],
+            lastMove: { from: move.from, to: move.to },
+          });
+        } else {
+          set({
+            highlightMap: { [move?.from || '']: 'invalid' },
+          });
+        }
+      },
+
+      setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => {
+        set({ highlightMap: map });
+      },
+
+      setArrows: (arrows: {
+        from: string;
+        to: string;
+        color: string;
+        width: number;
+      }[]) => {
+        set({ arrows });
+      },
+
+      clearHighlights: () => {
+        set({ highlightMap: {} });
+      },
+
+      clearArrows: () => {
+        set({ arrows: [] });
+      },
+    }))
+  )
+);
