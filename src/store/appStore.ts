@@ -1,6 +1,23 @@
 import { create } from 'zustand';
 import { devtools, subscribeWithSelector } from 'zustand/middleware';
 
+interface EngineResult {
+  evalCp: number;
+  topLines: {
+    moves: string[];
+    evalCp: number;
+    depth: number;
+  }[];
+  analysisDepth: number;
+  evalHistory: {
+    ply: number;
+    evalCp: number;
+    san: string;
+    isBlunder: boolean;
+    isBrilliant: boolean;
+  }[];
+}
+
 interface AppStore {
   // Board state
   fen: string;
@@ -16,6 +33,22 @@ interface AppStore {
   }[];
   lastMove: { from: string; to: string } | null;
 
+  // Engine analysis state
+  evalCp: number;
+  topLines: {
+    moves: string[];
+    evalCp: number;
+    depth: number;
+  }[];
+  analysisDepth: number;
+  evalHistory: {
+    ply: number;
+    evalCp: number;
+    san: string;
+    isBlunder: boolean;
+    isBrilliant: boolean;
+  }[];
+
   // Actions
   applyMove: (san: string) => void;
   setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => void;
@@ -27,6 +60,7 @@ interface AppStore {
   }[]) => void;
   clearHighlights: () => void;
   clearArrows: () => void;
+  setEngineResult: (result: EngineResult) => void;
 }
 
 export const useAppStore = create<AppStore>()(
@@ -39,6 +73,10 @@ export const useAppStore = create<AppStore>()(
       highlightMap: {},
       arrows: [],
       lastMove: null,
+      evalCp: 0,
+      topLines: [],
+      analysisDepth: 0,
+      evalHistory: [],
 
       applyMove: (san: string) => {
         const chess = new Chess(get().fen);
@@ -79,6 +117,15 @@ export const useAppStore = create<AppStore>()(
 
       clearArrows: () => {
         set({ arrows: [] });
+      },
+
+      setEngineResult: (result: EngineResult) => {
+        set({
+          evalCp: result.evalCp,
+          topLines: result.topLines,
+          analysisDepth: result.analysisDepth,
+          evalHistory: result.evalHistory,
+        });
       },
     }))
   )
