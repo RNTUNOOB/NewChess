@@ -1,22 +1,44 @@
 {
   "name": "chess-trainer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "tauri dev",
-    "build": "tauri build",
-    "dev": "vite"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri dev",
+    "tauri:build": "tauri build"
   },
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "zustand": "^4.5.6",
-    "stockfish.js": "^1.0.0",
-    "chess.js": "^0.15.0"
+    "tauri": "^2.0.0"
   },
   "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "typescript": "^5.3.3",
     "vite": "^4.4.0",
-    "tauri": "^2.0.0",
-    "@types/chess.js": "^0.15.0"
+    "tauri-plugin-sql": "^0.1.0",
+    "chess.js": "^0.14.0",
+    "zustand": "^4.5.6"
+  },
+  "tauri": {
+    "allowlist": {
+      "fs": {
+        "read": true,
+        "write": true
+      }
+    },
+    "bundle": {
+      "active": true
+    },
+    "plugins": {
+      "sql": {
+        "preloadConnections": ["sqlite:chess_trainer.db"]
+      }
+    }
   }
 }

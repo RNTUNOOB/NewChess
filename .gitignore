@@ -1,2 +1,5 @@
-.aider*
-/engine
+/node_modules
+/.env
+/.output
+/dist
+/.cache
