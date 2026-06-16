@@ -24,6 +24,8 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "typescript": "^5.3.3",
-    "vite": "^4.4.0"
+    "vite": "^4.4.0",
+    // Fixed typo in chess.js type definition
+    "@types/chessjs": "^0.15.0"
   }
 }
