@@ -19,6 +19,23 @@ interface EngineResult {
   }[];
 }
 
+type EngineStatus = 'idle' | 'initializing' | 'loading' | 'ready' | 'analyzing' | 'unavailable' | 'error';
+
+export interface BlindSpot {
+  errorName: string;
+  category: string;
+  description: string | null;
+  contextPattern: string;
+  occurrenceCount: number;
+  lastSeenPly: number;
+}
+
+export interface CoachMessage {
+  role: 'system' | 'assistant' | 'user';
+  content: string;
+  timestamp: number;
+}
+
 interface AppStore {
   // Board state
   fen: string;
@@ -35,6 +52,8 @@ interface AppStore {
   lastMove: { from: string; to: string } | null;
 
   // Engine analysis state
+  engineStatus: EngineStatus;
+  engineError: string | null;
   evalCp: number;
   topLines: {
     moves: string[];
@@ -55,6 +74,16 @@ interface AppStore {
   openingEco: string | null;
   openingDepth: number;
 
+  // Cognitive state
+  blindSpots: BlindSpot[];
+  cognitiveTags: string[];
+
+  // LLM / Coach state
+  coachMessages: CoachMessage[];
+  isStreaming: boolean;
+  isOllamaReady: boolean;
+  activeModel: string;
+
   // Actions
   applyMove: (san: string) => void;
   setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => void;
@@ -69,6 +98,18 @@ interface AppStore {
   clearHighlights: () => void;
   clearArrows: () => void;
   setEngineResult: (result: EngineResult) => void;
+  setEngineStatus: (status: EngineStatus) => void;
+  setEngineError: (error: string | null) => void;
+  setBlindSpots: (spots: BlindSpot[]) => void;
+  setCognitiveTags: (tags: string[]) => void;
+
+  // LLM / Coach actions
+  appendCoachToken: (token: string) => void;
+  finalizeCoachMessage: () => void;
+  setIsStreaming: (v: boolean) => void;
+  setOllamaReady: (v: boolean) => void;
+  switchModel: (model: string) => void;
+  clearCoachMessages: () => void;
 }
 
 export const useAppStore = create<AppStore>()(
@@ -81,6 +122,8 @@ export const useAppStore = create<AppStore>()(
       highlightMap: {},
       arrows: [],
       lastMove: null,
+      engineStatus: 'idle' as const,
+      engineError: null,
       evalCp: 0,
       topLines: [],
       analysisDepth: 0,
@@ -88,6 +131,12 @@ export const useAppStore = create<AppStore>()(
       openingName: null,
       openingEco: null,
       openingDepth: 0,
+      blindSpots: [],
+      cognitiveTags: [],
+      coachMessages: [],
+      isStreaming: false,
+      isOllamaReady: false,
+      activeModel: 'qwen3:14b',
 
       applyMove: (san: string) => {
         const chess = new Chess(get().fen);
@@ -141,6 +190,65 @@ export const useAppStore = create<AppStore>()(
           analysisDepth: result.analysisDepth,
           evalHistory: result.evalHistory,
         });
+      },
+      setEngineStatus: (status: AppStore['engineStatus']) => {
+        set({ engineStatus: status });
+      },
+      setEngineError: (error: string | null) => {
+        set({ engineError: error });
+      },
+      setBlindSpots: (spots: BlindSpot[]) => {
+        set({ blindSpots: spots });
+      },
+      setCognitiveTags: (tags: string[]) => {
+        set({ cognitiveTags: tags });
+      },
+
+      appendCoachToken: (token: string) => {
+        const msgs = get().coachMessages;
+        if (msgs.length === 0 || msgs[msgs.length - 1].role !== 'assistant') {
+          set({
+            coachMessages: [
+              ...msgs,
+              { role: 'assistant', content: token, timestamp: Date.now() },
+            ],
+          });
+        } else {
+          const updated = [...msgs];
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            content: updated[updated.length - 1].content + token,
+          };
+          set({ coachMessages: updated });
+        }
+      },
+
+      finalizeCoachMessage: () => {
+        const msgs = get().coachMessages;
+        if (msgs.length > 0) {
+          const updated = [...msgs];
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            timestamp: Date.now(),
+          };
+          set({ coachMessages: updated });
+        }
+      },
+
+      setIsStreaming: (v: boolean) => {
+        set({ isStreaming: v });
+      },
+
+      setOllamaReady: (v: boolean) => {
+        set({ isOllamaReady: v });
+      },
+
+      switchModel: (model: string) => {
+        set({ activeModel: model });
+      },
+
+      clearCoachMessages: () => {
+        set({ coachMessages: [] });
       },
     }))
   )

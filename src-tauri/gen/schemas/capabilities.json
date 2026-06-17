@@ -1,1 +1,1 @@
-{}
+{"default":{"identifier":"default","description":"Default capabilities for the chess trainer application","local":true,"windows":["main"],"permissions":["core:default",{"identifier":"shell:allow-spawn","allow":[{"args":true,"name":"binaries/stockfish","sidecar":true}]},"shell:allow-execute","shell:allow-stdin-write","shell:allow-kill","sql:allow-execute","sql:allow-select","sql:allow-load"]}}

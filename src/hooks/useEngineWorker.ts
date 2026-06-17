@@ -1,37 +1,33 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import shallow from 'zustand/shallow';
 import { useAppStore } from '../store/appStore';
+import { useWebEngine } from './useWebEngine';
 import { initStockfish, analyzePosition, terminateStockfish } from '../workers/stockfishWorker';
 
 export function useEngineWorker() {
-  const { fen } = useAppStore(
-    (s) => ({
-      fen: s.fen,
-    }),
+  const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+  // Always call hooks unconditionally
+  useWebEngine();
+
+  const { fen, engineStatus } = useAppStore(
+    (s) => ({ fen: s.fen, engineStatus: s.engineStatus }),
     shallow
   );
 
-  // Initialize Stockfish worker on component mount
+  // In Tauri mode, also start the sidecar engine
   useEffect(() => {
-    const setup = async () => {
-      try {
-        await initStockfish();
-      } catch (error) {
-        console.error('Failed to initialize engine worker:', error);
-      }
-    };
-    setup();
+    if (!isTauri) return;
+    initStockfish();
+    return () => { terminateStockfish(); };
+  }, [isTauri]);
 
-    // Cleanup on unmount
-    return () => {
-      terminateStockfish().catch(console.error);
-    };
-  }, []);
-
-  // Re-analyze whenever FEN changes
   useEffect(() => {
-    analyzePosition(fen).catch(console.error);
-  }, [fen]);
+    if (!isTauri) return;
+    if (engineStatus === 'ready' || engineStatus === 'analyzing') {
+      analyzePosition(fen);
+    }
+  }, [fen, engineStatus, isTauri]);
 
   return null;
 }

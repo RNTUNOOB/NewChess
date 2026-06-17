@@ -2,6 +2,8 @@ import { ChessboardPanel } from './ChessboardPanel';
 import { EvalBar } from './EvalBar';
 import { TacticalVolatilityGraph } from './TacticalVolatilityGraph';
 import { EngineLinesPanel } from './EngineLinesPanel';
+import { OpeningPanel } from './OpeningPanel';
+import { CoachChatbox } from './CoachChatbox';
 
 export function BoardPanelWrapper() {
   return (
@@ -9,19 +11,21 @@ export function BoardPanelWrapper() {
       id="app-root"
       style={{
         display: 'grid',
-        gridTemplateColumns: '1fr 520px 380px',
-        gridTemplateRows: '88px 1fr 240px',
+        gridTemplateColumns: 'auto 1fr minmax(300px, 380px)',
+        gridTemplateRows: 'auto 1fr auto',
         gridTemplateAreas: `
           "header header header"
-          "evalbar board-panel engine-lines"
-          "eval-graph eval-graph engine-lines"
+          "evalbar board-area right-col"
+          "eval-graph eval-graph eval-graph"
         `,
-        gap: '20px',
-        minHeight: '100vh',
-        minWidth: '100vw',
-        padding: '24px',
+        gap: '10px',
+        height: '100vh',
+        width: '100vw',
+        padding: '8px',
         background: '#0A0D13',
         boxSizing: 'border-box',
+        overflow: 'hidden',
+        color: '#e2e8f0',
       }}
     >
       <header
@@ -30,19 +34,15 @@ export function BoardPanelWrapper() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 18px',
+          padding: '6px 14px',
           borderBottom: '1px solid #1f2937',
-          color: '#e2e8f0',
         }}
       >
         <div>
-          <div style={{ fontSize: '1rem', fontWeight: 600, letterSpacing: '0.04em' }}>Chess Trainer</div>
-          <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '4px' }}>
-            Interactive analysis board with live engine and evaluation panels
+          <div style={{ fontSize: '0.95rem', fontWeight: 600, letterSpacing: '0.04em' }}>NewChess</div>
+          <div style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '1px' }}>
+            Interactive analysis board
           </div>
-        </div>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Stage 1 + Stage 2</span>
         </div>
       </header>
 
@@ -53,34 +53,42 @@ export function BoardPanelWrapper() {
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center',
-          paddingRight: '12px',
         }}
       >
         <EvalBar />
       </div>
 
       <div
-        id="board-panel"
+        id="board-area"
         style={{
-          gridArea: 'board-panel',
+          gridArea: 'board-area',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          minWidth: 0,
+          minHeight: 0,
+          overflow: 'hidden',
         }}
       >
         <ChessboardPanel />
       </div>
 
       <div
-        id="engine-lines"
+        id="right-col"
         style={{
-          gridArea: 'engine-lines',
+          gridArea: 'right-col',
           display: 'flex',
           flexDirection: 'column',
-          gap: '20px',
+          gap: '8px',
+          overflow: 'hidden',
+          minHeight: 0,
         }}
       >
         <EngineLinesPanel />
+        <OpeningPanel />
+        <div style={{ flex: '1 1 auto', minHeight: 0, overflow: 'hidden' }}>
+          <CoachChatbox />
+        </div>
       </div>
 
       <div

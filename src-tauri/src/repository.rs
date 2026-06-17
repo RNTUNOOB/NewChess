@@ -234,3 +234,106 @@ pub async fn upsert_user_opening(
 
   Ok(())
 }
+
+// ─── Cognitive Aggregation ─────────────────────────────────────────
+
+#[derive(Serialize, FromRow)]
+pub struct ErrorTaxonomyEntry {
+  pub error_id: i64,
+  pub name: String,
+  pub category: String,
+  pub description: Option<String>,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct MemoryRecord {
+  pub record_id: i64,
+  pub user_id: i64,
+  pub error_id: i64,
+  pub context: String,
+  pub count: i64,
+  pub first_seen: String,
+  pub last_seen: String,
+}
+
+#[derive(Serialize, FromRow)]
+pub struct BlindSpot {
+  pub error_name: String,
+  pub category: String,
+  pub description: Option<String>,
+  pub context_pattern: String,
+  pub occurrence_count: i64,
+  pub last_seen_ply: i64,
+}
+
+pub async fn get_error_taxonomy(
+  pool: &SqlitePool,
+) -> Result<Vec<ErrorTaxonomyEntry>, sqlx::Error> {
+  sqlx::query_as::<_, ErrorTaxonomyEntry>(
+    "SELECT error_id, name, category, description FROM ErrorTaxonomy ORDER BY category, name"
+  )
+  .fetch_all(pool)
+  .await
+}
+
+pub async fn detect_blind_spots(
+  pool: &SqlitePool,
+  user_id: i64,
+) -> Result<Vec<BlindSpot>, sqlx::Error> {
+  sqlx::query_as::<_, BlindSpot>(
+    "SELECT
+       et.name AS error_name,
+       et.category,
+       et.description,
+       m.san_notation AS context_pattern,
+       CAST(COUNT(*) AS INTEGER) AS occurrence_count,
+       CAST(MAX(m.ply) AS INTEGER) AS last_seen_ply
+     FROM Games g
+     JOIN Moves m ON g.game_id = m.game_id
+     JOIN MoveErrors me ON m.move_id = me.move_id
+     JOIN ErrorTaxonomy et ON me.error_id = et.error_id
+     WHERE g.user_id = ?
+       AND g.start_time >= datetime('now', '-30 days')
+     GROUP BY me.error_id, m.san_notation
+     HAVING COUNT(*) >= 3
+     ORDER BY occurrence_count DESC"
+  )
+  .bind(user_id)
+  .fetch_all(pool)
+  .await
+}
+
+pub async fn upsert_memory_record(
+  pool: &SqlitePool,
+  user_id: i64,
+  error_id: i64,
+  context: &str,
+) -> Result<(), sqlx::Error> {
+  sqlx::query(
+    "INSERT INTO MemoryRecords (user_id, error_id, context, count, last_seen)
+     VALUES (?, ?, ?, 1, datetime('now'))
+     ON CONFLICT(user_id, error_id, context) DO UPDATE SET
+       count = count + 1,
+       last_seen = excluded.last_seen"
+  )
+  .bind(user_id)
+  .bind(error_id)
+  .bind(context)
+  .execute(pool)
+  .await?;
+  Ok(())
+}
+
+pub async fn get_memory_records(
+  pool: &SqlitePool,
+  user_id: i64,
+) -> Result<Vec<MemoryRecord>, sqlx::Error> {
+  sqlx::query_as::<_, MemoryRecord>(
+    "SELECT record_id, user_id, error_id, context, count, first_seen, last_seen
+     FROM MemoryRecords WHERE user_id = ?
+     ORDER BY count DESC, last_seen DESC"
+  )
+  .bind(user_id)
+  .fetch_all(pool)
+  .await
+}

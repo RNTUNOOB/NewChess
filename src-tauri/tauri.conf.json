@@ -20,7 +20,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "externalBin": [
+      "binaries/stockfish"
+    ]
   },
   "plugins": {
     "sql": {

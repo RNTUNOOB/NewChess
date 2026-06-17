@@ -5,8 +5,30 @@ function formatMoveLine(moves: string[]) {
   return moves.join(' ');
 }
 
+function cpToEvalStr(cp: number): string {
+  const val = cp / 100;
+  return val >= 0 ? `+${val.toFixed(2)}` : val.toFixed(2);
+}
+
+function statusMessage(status: string, error: string | null): string {
+  switch (status) {
+    case 'initializing':
+      return 'Initializing engine...';
+    case 'analyzing':
+      return 'Analyzing position...';
+    case 'error':
+      return error ? `Engine error: ${error}` : 'Engine error';
+    case 'unavailable':
+      return 'Engine unavailable; run the Tauri app for native analysis.';
+    default:
+      return 'No analysis available';
+  }
+}
+
 export function EngineLinesPanel() {
-  const { topLines, analysisDepth } = useAppStore((s) => ({
+  const { engineStatus, engineError, topLines, analysisDepth } = useAppStore((s) => ({
+    engineStatus: s.engineStatus,
+    engineError: s.engineError,
     topLines: s.topLines,
     analysisDepth: s.analysisDepth,
   }));
@@ -15,11 +37,13 @@ export function EngineLinesPanel() {
     () => topLines.map((line, index) => ({
       label: `PV ${index + 1}`,
       display: formatMoveLine(line.moves),
-      eval: line.evalCp >= 0 ? `+${(line.evalCp / 100).toFixed(2)}` : `${(line.evalCp / 100).toFixed(2)}`,
+      eval: cpToEvalStr(line.evalCp),
       depth: line.depth,
     })),
     [topLines]
   );
+
+  const hasData = lines.length > 0 && analysisDepth > 0;
 
   return (
     <section
@@ -36,9 +60,9 @@ export function EngineLinesPanel() {
         <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Depth {analysisDepth}</span>
       </div>
       <div style={{ display: 'grid', gap: '12px' }}>
-        {lines.length === 0 ? (
+        {!hasData ? (
           <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-            Engine unavailable in browser preview; run the Tauri app for native analysis.
+            {statusMessage(engineStatus, engineError)}
           </div>
         ) : (
           lines.map((line, idx) => (

@@ -23,7 +23,9 @@ export function EvalBar() {
         padding: '18px',
         minWidth: '120px',
         width: '100%',
+        maxWidth: '100%',
         height: 'fit-content',
+        boxSizing: 'border-box',
       }}
     >
       <div
