@@ -50,9 +50,16 @@ interface AppStore {
     isBrilliant: boolean;
   }[];
 
+  // Opening recognition state
+  openingName: string | null;
+  openingEco: string | null;
+  openingDepth: number;
+
   // Actions
   applyMove: (san: string) => void;
   setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => void;
+  setOpeningMatch: (openingName: string | null, openingEco: string | null, openingDepth: number) => void;
+  clearOpeningMatch: () => void;
   setArrows: (arrows: {
     from: string;
     to: string;
@@ -78,6 +85,9 @@ export const useAppStore = create<AppStore>()(
       topLines: [],
       analysisDepth: 0,
       evalHistory: [],
+      openingName: null,
+      openingEco: null,
+      openingDepth: 0,
 
       applyMove: (san: string) => {
         const chess = new Chess(get().fen);
@@ -97,6 +107,14 @@ export const useAppStore = create<AppStore>()(
 
       setHighlights: (map: Record<string, 'invalid' | 'valid' | 'coach_hint'>) => {
         set({ highlightMap: map });
+      },
+
+      setOpeningMatch: (openingName: string | null, openingEco: string | null, openingDepth: number) => {
+        set({ openingName, openingEco, openingDepth });
+      },
+
+      clearOpeningMatch: () => {
+        set({ openingName: null, openingEco: null, openingDepth: 0 });
       },
 
       setArrows: (arrows: {

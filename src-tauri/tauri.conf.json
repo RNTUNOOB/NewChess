@@ -1,0 +1,32 @@
+{
+  "productName": "chess-trainer",
+  "version": "1.0.0",
+  "identifier": "com.chess-trainer.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:3000",
+    "beforeDevCommand": "npm run dev:web",
+    "beforeBuildCommand": "npm run build:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Chess Trainer",
+        "width": 1200,
+        "height": 800,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all"
+  },
+  "plugins": {
+    "sql": {
+      "preload": [
+        "sqlite:chess_trainer.db"
+      ]
+    }
+  }
+}

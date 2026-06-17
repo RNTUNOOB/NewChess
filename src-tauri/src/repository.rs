@@ -18,6 +18,59 @@ pub struct Opening {
   pub moves_sequence: String,
 }
 
+#[derive(Serialize, FromRow)]
+pub struct OpeningMatch {
+  pub opening_id: i64,
+  pub name: String,
+  pub eco_code: Option<String>,
+  pub moves_sequence: String,
+  pub depth_matched: i64,
+}
+
+fn count_ply(moves_sequence: &str) -> i64 {
+  moves_sequence
+    .trim()
+    .replace("...", "")
+    .replace("..", "")
+    .replace("1.", "")
+    .replace("2.", "")
+    .replace("3.", "")
+    .replace("4.", "")
+    .replace("5.", "")
+    .replace("6.", "")
+    .replace("7.", "")
+    .replace("8.", "")
+    .replace("9.", "")
+    .split_whitespace()
+    .filter(|token| !token.trim().is_empty())
+    .count() as i64
+}
+
+pub async fn find_deepest_opening_match(
+  pool: &SqlitePool,
+  moves_sequence: &str,
+) -> Result<Option<OpeningMatch>, sqlx::Error> {
+  let normalized = moves_sequence.trim();
+  if normalized.is_empty() {
+    return Ok(None);
+  }
+
+  let opening = sqlx::query_as::<_, Opening>(
+    "SELECT opening_id, name, eco_code, moves_sequence FROM Openings WHERE instr(?, moves_sequence) = 1 ORDER BY LENGTH(moves_sequence) DESC LIMIT 1"
+  )
+  .bind(normalized)
+  .fetch_optional(pool)
+  .await?;
+
+  Ok(opening.map(|opening| OpeningMatch {
+    depth_matched: count_ply(&opening.moves_sequence),
+    opening_id: opening.opening_id,
+    name: opening.name,
+    eco_code: opening.eco_code,
+    moves_sequence: opening.moves_sequence,
+  }))
+}
+
 pub async fn create_user(
   pool: &SqlitePool,
   username: &str,

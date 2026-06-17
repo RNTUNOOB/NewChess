@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "WEBKIT_DISABLE_COMPOSITING_MODE=1 tauri dev",
     "dev:web": "vite",
-    "build": "tauri build",
+    "build": "cd src-tauri && tauri build",
     "build:web": "vite build",
     "preview": "vite preview",
+    "tauri:info": "cd src-tauri && tauri info",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

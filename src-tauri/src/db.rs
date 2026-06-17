@@ -1,6 +1,10 @@
 use anyhow::Context;
-use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};
-use tauri::AppHandle;
+use sqlx::{
+  sqlite::{SqliteConnectOptions, SqlitePoolOptions},
+  SqlitePool,
+};
+use std::str::FromStr;
+use tauri::{AppHandle, Manager};
 
 pub struct Database {
   pool: SqlitePool,
@@ -12,7 +16,7 @@ impl Database {
       .path()
       .app_data_dir()
       .or_else(|_| app_handle.path().resource_dir())
-      .or_else(|_| std::env::current_dir().map_err(|e| e.into()))
+      .or_else(|_| std::env::current_dir().map_err(anyhow::Error::from))
       .context("failed to resolve application data directory")?;
 
     std::fs::create_dir_all(&data_dir)
@@ -21,9 +25,13 @@ impl Database {
     let db_path = data_dir.join("chess_trainer.db");
     let db_url = format!("sqlite://{}", db_path.display());
 
+    let connect_opts = SqliteConnectOptions::from_str(&db_url)
+      .context("failed to parse SQLite connection URL")?
+      .create_if_missing(true);
+
     let pool = SqlitePoolOptions::new()
       .max_connections(5)
-      .connect(&db_url)
+      .connect_with(connect_opts)
       .await
       .context("failed to connect to SQLite database")?;
 

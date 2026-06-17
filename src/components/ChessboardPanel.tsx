@@ -64,23 +64,30 @@ export function ChessboardPanel() {
     drawBoard(ctx, BOARD_SIZE);
 
     // Draw highlights
-    drawHighlights(ctx, highlightMap, BOARD_SIZE);
+    drawHighlights(ctx, highlightMap, selectedSquare, BOARD_SIZE);
 
     // Draw pieces
     drawPieces(ctx, fen, BOARD_SIZE);
 
     // Draw arrows
     drawArrows(overlay, arrows, BOARD_SIZE);
-  }, [fen, highlightMap, arrows]);
+  }, [fen, highlightMap, arrows, selectedSquare]);
 
   const tryMove = useCallback(
     (fromSquare: string, toSquare: string) => {
       chess.current = new Chess(fen);
-      const move = chess.current.move({
-        from: fromSquare as any,
-        to: toSquare as any,
-        promotion: 'q',
-      });
+      let move = null;
+
+      try {
+        move = chess.current.move({
+          from: fromSquare as any,
+          to: toSquare as any,
+          promotion: 'q',
+        });
+      } catch (error) {
+        console.warn('Invalid move attempt', { fromSquare, toSquare, error });
+        move = null;
+      }
 
       if (move) {
         applyMove(move.san);
@@ -94,58 +101,81 @@ export function ChessboardPanel() {
   );
 
   const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const square = pixelToSquare(e.clientX, e.clientY, canvasRef.current!, BOARD_SIZE);
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const square = pixelToSquare(e.clientX, e.clientY, canvas, BOARD_SIZE);
       const piece = chess.current.get(square as any);
 
-      if (!piece) {
-        setSelectedSquare(null);
+      console.debug('pointerdown', { square, piece, fen, selectedSquare });
+
+      if (piece) {
+        setSelectedSquare(square);
+        dragState.current = {
+          fromSquare: square,
+          piece: piece.type,
+          startX: e.clientX,
+          startY: e.clientY,
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
         return;
       }
 
-      setSelectedSquare(square);
-      dragState.current = {
-        fromSquare: square,
-        piece: piece.type,
-        startX: e.clientX,
-        startY: e.clientY,
-      };
-      e.currentTarget.setPointerCapture(e.pointerId);
+      if (selectedSquare) {
+        tryMove(selectedSquare, square);
+        setSelectedSquare(null);
+      } else {
+        setSelectedSquare(null);
+      }
     },
-    []
+    [fen, selectedSquare, tryMove]
   );
 
   const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
       if (dragState.current) {
-        (e.currentTarget as HTMLElement).style.cursor = 'grabbing';
+        (e.currentTarget as HTMLCanvasElement).style.cursor = 'grabbing';
       }
     },
     []
   );
 
   const handlePointerUp = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const toSquare = pixelToSquare(e.clientX, e.clientY, canvasRef.current!, BOARD_SIZE);
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const toSquare = pixelToSquare(e.clientX, e.clientY, canvas, BOARD_SIZE);
       const fromSquare = dragState.current?.fromSquare || selectedSquare;
 
-      if (!fromSquare) {
-        setSelectedSquare(null);
+      console.debug('pointerup', { fromSquare, toSquare, selectedSquare });
+
+      if (dragState.current) {
+        const startSquare = dragState.current.fromSquare;
         dragState.current = null;
-        (e.currentTarget as HTMLElement).style.cursor = 'grab';
-        return;
+        if (startSquare !== toSquare) {
+          tryMove(startSquare, toSquare);
+          setSelectedSquare(null);
+        } else {
+          setSelectedSquare(startSquare);
+        }
+      } else if (selectedSquare && selectedSquare !== toSquare) {
+        tryMove(selectedSquare, toSquare);
+        setSelectedSquare(null);
       }
 
-      dragState.current = null;
-      setSelectedSquare(null);
-      (e.currentTarget as HTMLElement).style.cursor = 'grab';
-
-      if (fromSquare !== toSquare) {
-        tryMove(fromSquare, toSquare);
-      }
+      (e.currentTarget as HTMLCanvasElement).style.cursor = 'grab';
+      e.currentTarget.releasePointerCapture(e.pointerId);
     },
     [selectedSquare, tryMove]
   );
+
+  const handlePointerCancel = useCallback(() => {
+    dragState.current = null;
+    setSelectedSquare(null);
+  }, []);
+
 
   return (
     <section
@@ -158,18 +188,18 @@ export function ChessboardPanel() {
         overflow: 'hidden',
         boxShadow: '0 24px 90px rgba(7, 89, 133, 0.24)',
         background: '#0f172a',
-        cursor: 'grab',
         userSelect: 'none',
       }}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerMove={handlePointerMove}
     >
       <canvas
         ref={canvasRef}
         width={BOARD_SIZE}
         height={BOARD_SIZE}
-        style={{ touchAction: 'none', display: 'block' }}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerMove={handlePointerMove}
+        onPointerCancel={handlePointerCancel}
+        style={{ touchAction: 'none', display: 'block', width: '100%', height: '100%', cursor: 'grab' }}
       />
       <svg
         ref={overlayRef}
@@ -194,12 +224,27 @@ function drawBoard(ctx: CanvasRenderingContext2D, size: number) {
   }
 }
 
-function drawHighlights(ctx: CanvasRenderingContext2D, highlights: Record<string, string>, size: number) {
+function drawHighlights(
+  ctx: CanvasRenderingContext2D,
+  highlights: Record<string, string>,
+  selectedSquare: string | null,
+  size: number
+) {
   const squareSize = size / 8;
+
+  if (selectedSquare) {
+    const [file, rank] = selectedSquare.split('');
+    const x = parseInt(file, 36) * squareSize;
+    const y = (8 - parseInt(rank, 36)) * squareSize - squareSize;
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillRect(x, y, squareSize, squareSize);
+  }
+
   for (const [square, type] of Object.entries(highlights)) {
     const [file, rank] = square.split('');
     const x = parseInt(file, 36) * squareSize;
-    const y = (7 - parseInt(rank, 36)) * squareSize;
+    const y = (8 - parseInt(rank, 36)) * squareSize - squareSize;
     
     if (type === 'invalid') {
       ctx.fillStyle = 'rgba(200, 40, 40, 0.65)';
@@ -230,7 +275,7 @@ function drawPieces(ctx: CanvasRenderingContext2D, fen: string, size: number) {
         fileIdx += parseInt(char, 10);
       } else if (/[prnbqkPRNBQK]/.test(char)) {
         const x = fileIdx * squareSize + squareSize / 2;
-        const y = (7 - rankIdx) * squareSize + squareSize / 2;
+        const y = rankIdx * squareSize + squareSize / 2;
         
         ctx.font = '40px serif';
         ctx.textAlign = 'center';
@@ -262,10 +307,10 @@ function drawArrows(
     const [toFile, toRank] = arrow.to.split('');
     
     const fromX = parseInt(fromFile, 36) * squareSize;
-    const fromY = (7 - parseInt(fromRank, 36)) * squareSize;
+    const fromY = (8 - parseInt(fromRank, 36)) * squareSize - squareSize;
     
     const toX = parseInt(toFile, 36) * squareSize;
-    const toY = (7 - parseInt(toRank, 36)) * squareSize;
+    const toY = (8 - parseInt(toRank, 36)) * squareSize - squareSize;
     
     const path = document.createElementNS(svgNS, 'path');
     path.setAttribute('d', `M ${fromX} ${fromY} L ${toX} ${toY}`);

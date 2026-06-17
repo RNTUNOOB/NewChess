@@ -1,7 +1,6 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
 use tauri::Manager;
 
 mod db;
@@ -9,17 +8,16 @@ mod repository;
 mod service;
 
 use crate::db::Database;
-use crate::service::DatabaseService;
 
 fn main() {
-    let mut context = tauri::generate_context!();
+    let context = tauri::generate_context!();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_sql::Builder::new().build())
         .setup(|app| {
             let app_handle = app.handle();
-            let database = tauri::async_runtime::block_on(Database::initialize(&app_handle))
-                .map_err(|e| tauri::api::Error::Setup(Box::new(e)))?;
+            let database = tauri::async_runtime::block_on(Database::initialize(&app_handle))?;
             app.manage(database);
             Ok(())
         })
@@ -56,7 +54,7 @@ async fn get_stockfish_path(app_handle: tauri::AppHandle) -> Result<String, Stri
 
 #[tauri::command]
 async fn analyze_position(fen: String, depth: i32) -> Result<String, String> {
-    Ok(format!("info depth {} seldepth {} multipv 1 score cp 0 pv {fen}", depth))
+    Ok(format!("info depth {depth} seldepth 0 multipv 1 score cp 0 pv {fen}"))
 }
 
 #[tauri::command]

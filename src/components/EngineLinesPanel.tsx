@@ -37,7 +37,9 @@ export function EngineLinesPanel() {
       </div>
       <div style={{ display: 'grid', gap: '12px' }}>
         {lines.length === 0 ? (
-          <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Waiting for engine output...</div>
+          <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
+            Engine unavailable in browser preview; run the Tauri app for native analysis.
+          </div>
         ) : (
           lines.map((line, idx) => (
             <div key={idx} style={{ background: '#020617', borderRadius: '18px', padding: '14px', border: '1px solid #1e293b' }}>
