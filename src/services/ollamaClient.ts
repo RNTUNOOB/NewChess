@@ -2,7 +2,7 @@ const OLLAMA_BASE = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in wi
   ? 'http://127.0.0.1:11434'
   : '';
 
-export const PRIMARY_MODEL = 'qwen3:14b';
+export const PRIMARY_MODEL = 'llama3.2:1b';
 export const FALLBACK_MODEL = 'qwen3:8b';
 export const CONTEXT_WINDOW = 4096;
 

@@ -9,70 +9,45 @@ export function EvalBar() {
     return `${evalCp > 0 ? '+' : ''}${(evalCp / 100).toFixed(2)}`;
   }, [evalCp]);
 
-  const normalized = Math.max(-1, Math.min(1, evalCp / 2500));
-  const width = Math.abs(normalized) * 100;
-  const left = normalized >= 0 ? 50 : 50 - width;
-  const fillColor = evalCp >= 0 ? '#22c55e' : '#f97316';
+  const whitePercent = useMemo(() => {
+    const clamped = Math.max(-500, Math.min(500, evalCp));
+    return 50 + (clamped / 1000) * 50;
+  }, [evalCp]);
 
   return (
-    <section
-      style={{
-        background: '#0f172a',
-        border: '1px solid #334155',
-        borderRadius: '24px',
-        padding: '18px',
-        minWidth: '120px',
-        width: '100%',
-        maxWidth: '100%',
-        height: 'fit-content',
-        boxSizing: 'border-box',
-      }}
-    >
+    <div className="flex flex-col items-center gap-2 h-full" style={{ minWidth: 44, maxWidth: 44 }}>
+      <div className="text-[10px] font-semibold text-slate-400 tracking-wide uppercase">White</div>
       <div
+        className="relative flex-1 w-full rounded-full overflow-hidden"
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '12px',
-          color: '#cbd5e1',
-        }}
-      >
-        <span style={{ fontSize: '0.95rem' }}>Evaluation</span>
-        <span style={{ fontSize: '1rem', fontWeight: 700, color: '#fff' }}>{displayValue}</span>
-      </div>
-      <div
-        style={{
-          position: 'relative',
-          height: '16px',
-          borderRadius: '999px',
           background: '#1e293b',
-          overflow: 'hidden',
+          border: '1px solid #334155',
+          minHeight: 0,
         }}
       >
         <div
+          className="absolute bottom-0 left-0 right-0 transition-all duration-500 ease-in-out"
           style={{
-            position: 'absolute',
-            top: 0,
-            left: '50%',
-            width: '2px',
-            height: '100%',
-            background: '#475569',
-            transform: 'translateX(-50%)',
+            height: `${Math.max(0, Math.min(100, whitePercent))}%`,
+            background: 'linear-gradient(to top, #22c55e, #16a34a)',
+            borderRadius: '0 0 999px 999px',
           }}
         />
         <div
+          className="absolute top-0 left-0 right-0 transition-all duration-500 ease-in-out"
           style={{
-            position: 'absolute',
-            top: 0,
-            left: `${left}%`,
-            width: `${width}%`,
-            height: '100%',
-            background: fillColor,
-            borderRadius: '999px',
-            transform: evalCp >= 0 ? 'translateX(0)' : 'translateX(-100%)',
+            height: `${Math.max(0, Math.min(100, 100 - whitePercent))}%`,
+            background: 'linear-gradient(to bottom, #f97316, #ea580c)',
+            borderRadius: '999px 999px 0 0',
           }}
         />
+        <div
+          className="absolute left-0 right-0 w-full h-[2px] bg-slate-400"
+          style={{ top: '50%', transform: 'translateY(-50%)' }}
+        />
       </div>
-    </section>
+      <div className="text-xs font-bold text-white tabular-nums">{displayValue}</div>
+      <div className="text-[10px] font-semibold text-slate-400 tracking-wide uppercase">Black</div>
+    </div>
   );
 }
